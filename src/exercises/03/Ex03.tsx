@@ -1,7 +1,44 @@
 import { useState } from "react";
 import "./style.css";
 
-function validateField(value, type) {
+type ValidationFieldType = "email";
+
+interface FormData {
+  personal: {
+    name: string;
+    email: string;
+  };
+  address: {
+    street: string;
+    city: string;
+  };
+  preferences: {
+    notifications: boolean;
+  };
+}
+
+interface FormErrors {
+  personal?: {
+    name?: string;
+    email?: string;
+  };
+  address?: {
+    street?: string;
+    city?: string;
+  };
+}
+
+interface FormState {
+  step: number;
+  data: FormData;
+  errors: FormErrors;
+  status: "editing" | "submitting" | "submitted";
+}
+
+function validateField(
+  value: string,
+  type: ValidationFieldType
+): string | null {
   if (!value) return "This field is required";
 
   switch (type) {
@@ -13,7 +50,7 @@ function validateField(value, type) {
 }
 
 function FormWizard() {
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<FormState>({
     step: 1,
     data: {
       personal: { name: "", email: "" },
@@ -24,16 +61,90 @@ function FormWizard() {
     status: "editing",
   });
 
-  function handleFieldChange(section, field, value) {
-    // Your code here
+  function handleFieldChange(
+    section: keyof FormData,
+    field: string,
+    value: string | boolean
+  ): void {
+    setForm((form) => ({
+      ...form,
+      data: {
+        ...form.data,
+        [section]: {
+          ...form.data[section],
+          [field]: value,
+        },
+      },
+    }));
   }
 
-  function handleNextStep() {
-    // Your code here
+  function validateStep(step: number): FormErrors {
+    const errors: FormErrors = {};
+
+    switch (step) {
+      case 1: {
+        if (!form.data.personal.name.trim()) {
+          errors.personal = { ...errors.personal, name: "Name is required" };
+        } else if (form.data.personal.name.trim().length < 2) {
+          errors.personal = {
+            ...errors.personal,
+            name: "Name must be at least 2 characters",
+          };
+        }
+
+        const emailError = validateField(form.data.personal.email, "email");
+        if (emailError) {
+          errors.personal = { ...errors.personal, email: emailError };
+        }
+        break;
+      }
+
+      case 2: {
+        if (!form.data.address.street.trim()) {
+          errors.address = { ...errors.address, street: "Street is required" };
+        }
+        if (!form.data.address.city.trim()) {
+          errors.address = { ...errors.address, city: "City is required" };
+        }
+        break;
+      }
+    }
+
+    return errors;
   }
 
-  function handlePrevStep() {
-    // Your code here
+  function handleNextStep(): void {
+    const errors = validateStep(form.step);
+
+    if (Object.keys(errors).length === 0) {
+      setForm((f) => ({
+        ...f,
+        step: f.step + 1,
+        errors: {},
+      }));
+    } else {
+      setForm((f) => ({
+        ...f,
+        errors,
+      }));
+    }
+  }
+
+  function handlePrevStep(): void {
+    setForm((f) => ({
+      ...f,
+      step: f.step - 1,
+      errors: {},
+    }));
+  }
+
+  function handleSubmit(): void {
+    console.log(form.data);
+    setForm((f) => ({ ...f, status: "submitting" }));
+    setTimeout(() => {
+      setForm((f) => ({ ...f, status: "submitted" }));
+      alert("Form submitted successfully!");
+    }, 1000);
   }
 
   function renderStep() {
@@ -83,6 +194,9 @@ function FormWizard() {
                   handleFieldChange("address", "street", e.target.value)
                 }
               />
+              {form.errors.address?.street && (
+                <div className="error">{form.errors.address.street}</div>
+              )}
             </div>
             <div className="form-field">
               <label>City:</label>
@@ -93,6 +207,9 @@ function FormWizard() {
                   handleFieldChange("address", "city", e.target.value)
                 }
               />
+              {form.errors.address?.city && (
+                <div className="error">{form.errors.address.city}</div>
+              )}
             </div>
           </div>
         );
@@ -144,8 +261,12 @@ function FormWizard() {
               Next
             </button>
           ) : (
-            <button type="submit" disabled={form.status === "submitting"}>
-              Submit
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={form.status === "submitting"}
+            >
+              {form.status === "submitting" ? "Submitting..." : "Submit"}
             </button>
           )}
         </div>

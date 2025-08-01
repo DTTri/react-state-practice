@@ -3,22 +3,24 @@ import "./style.css";
 
 const TAX_RATE = 0.1; // 10% tax
 
-function ShoppingCart() {
-  const [items, setItems] = useState([]);
-  const [total, setTotal] = useState(0);
-  const [tax, setTax] = useState(0);
+interface CartItem {
+  id: number;
+  name: string;
+  price: number;
+}
 
-  function addItem(item) {
+function ShoppingCart() {
+  const [items, setItems] = useState<CartItem[]>([]);
+
+  const total = items.reduce((sum, item) => sum + item.price, 0);
+  const tax = total * TAX_RATE;
+
+  function addItem(item: CartItem): void {
     setItems([...items, item]);
-    setTotal(total + item.price);
-    setTax((total + item.price) * TAX_RATE);
   }
 
-  function removeItem(id) {
-    const item = items.find((i) => i.id === id);
+  function removeItem(id: number): void {
     setItems(items.filter((i) => i.id !== id));
-    setTotal(total - item.price);
-    setTax((total - item.price) * TAX_RATE);
   }
 
   return (
